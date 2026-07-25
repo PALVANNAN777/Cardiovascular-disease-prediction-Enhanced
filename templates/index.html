@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Cardiovascular Disease Prediction</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+    <h1>🫀 Cardiovascular Disease Prediction</h1>
+
+    <form action="/predict" method="post">
+
+        <input type="number" name="age" placeholder="Age (Years)" required>
+        <br><br>
+
+        <select name="gender" required>
+            <option value="" disabled selected>Select Gender</option>
+            <option value="0">Male</option>
+            <option value="1">Female</option>
+        </select>
+        <br><br>
+
+        <input type="number" name="height" placeholder="Height (cm)" required>
+        <br><br>
+
+        <input type="number" name="weight" placeholder="Weight (kg)" required>
+        <br><br>
+
+        <input type="number" name="ap_hi" placeholder="Systolic Blood Pressure (mmHg)" required>
+        <br><br>
+
+        <input type="number" name="ap_lo" placeholder="Diastolic Blood Pressure (mmHg)" required>
+        <br><br>
+
+        <select name="cholesterol" required>
+            <option value="" disabled selected>Select Cholesterol Level</option>
+            <option value="1">1 - Normal</option>
+            <option value="2">2 - Above Normal</option>
+            <option value="3">3 - Well Above Normal</option>
+        </select>
+        <br><br>
+
+        <select name="gluc" required>
+            <option value="" disabled selected>Select Glucose Level</option>
+            <option value="1">1 - Normal</option>
+            <option value="2">2 - Above Normal</option>
+            <option value="3">3 - Well Above Normal</option>
+        </select>
+        <br><br>
+
+        <select name="smoke" required>
+            <option value="" disabled selected>Do you smoke?</option>
+            <option value="0">No</option>
+            <option value="1">Yes</option>
+        </select>
+        <br><br>
+
+        <select name="alco" required>
+            <option value="" disabled selected>Do you consume alcohol?</option>
+            <option value="0">No</option>
+            <option value="1">Yes</option>
+        </select>
+        <br><br>
+
+        <select name="active" required>
+            <option value="" disabled selected>Are you physically active?</option>
+            <option value="0">No</option>
+            <option value="1">Yes</option>
+        </select>
+        <br><br>
+
+        <button type="submit">Predict</button>
+
+    </form>
+
+    {% if prediction_text %}
+
+    <div class="result-card">
+
+        <h2>Prediction Result</h2>
+
+        <h3>{{ prediction_text }}</h3>
+
+        <h2>AI Health Report</h2>
+
+        <div class="report">
+            {{ ai_report }}
+        </div>
+
+        <br>
+
+        <a href="/download">
+            <button type="button" class="download-btn">
+                📄 Download PDF Report
+            </button>
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</body>
+
+</html>

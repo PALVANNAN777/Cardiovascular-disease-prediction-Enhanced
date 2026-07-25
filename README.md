@@ -157,13 +157,6 @@ http://127.0.0.1:5000
 
 ---
 
-## 📸 Screenshots
-
-screenshots/
-    home.png
-    prediction.png
-    report.png
-    pdf.png
 
 ## 📸 Screenshots
 

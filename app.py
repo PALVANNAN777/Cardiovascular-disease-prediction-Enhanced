@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request, send_file
+import json
 import joblib
 import numpy as np
 import os
@@ -46,8 +47,13 @@ def predict():
 
         bmi = weight / ((height / 100) ** 2)
 
-        ap_hi = int(request.form["ap_hi"])
-        ap_lo = int(request.form["ap_lo"])
+        # ---------------- BLOOD PRESSURE ----------------
+        bp = request.form["blood_pressure"]
+
+        try:
+            ap_hi, ap_lo = map(int, bp.strip().split("/"))
+        except ValueError:
+            return "Invalid Blood Pressure format. Please enter it as 120/80."
 
         cholesterol = int(request.form["cholesterol"])
         gluc = int(request.form["gluc"])
@@ -76,18 +82,24 @@ def predict():
         features = scaler.transform(features)
 
         # ---------------- MODEL PREDICTION ----------------
+
         prediction = model.predict(features)[0]
 
+        # Probability of High Cardiovascular Risk
+        risk_percentage = round(
+            model.predict_proba(features)[0][1] * 100,
+            1
+        )
+
         if prediction == 1:
-            result = " High Cardiovascular Risk "
+            result = "High Cardiovascular Risk"
         else:
-            result = " Low Cardiovascular Risk "
+            result = "Low Cardiovascular Risk"
+
 
         # ---------------- GEMINI PROMPT ----------------
         prompt = f"""
-You are an experienced cardiologist.
-
-Generate a professional cardiovascular health report of approximately 12 to 15 lines.
+You are a senior cardiologist preparing a professional cardiovascular health report.
 
 Patient Details:
 
@@ -99,34 +111,105 @@ Weight: {weight} kg
 BMI: {bmi:.2f}
 
 Blood Pressure:
-Systolic = {ap_hi}
-Diastolic = {ap_lo}
+Systolic = {ap_hi} mmHg
+Diastolic = {ap_lo} mmHg
 
-Cholesterol Level: {cholesterol}
-Glucose Level: {gluc}
+Cholesterol Level:
+{{
+1:"Normal",
+2:"Above Normal",
+3:"Well Above Normal"
+}}[{cholesterol}]
 
-Smoking: {"Yes" if smoke else "No"}
-Alcohol Consumption: {"Yes" if alco else "No"}
-Physically Active: {"Yes" if active else "No"}
+Glucose Level:
+{{
+1:"Normal",
+2:"Above Normal",
+3:"Well Above Normal"
+}}[{gluc}]
 
-Prediction:
+Smoking:
+{"Yes" if smoke else "No"}
+
+Alcohol Consumption:
+{"Yes" if alco else "No"}
+
+Physically Active:
+{"Yes" if active else "No"}
+
+Predicted Risk:
 {result}
 
-Write the report in simple and easy-to-understand English.
+Estimated Risk Percentage:
+{risk_percentage}%
 
-Include:
+----------------------------------------------------
 
-1. Overall cardiovascular health assessment.
-2. Possible reasons behind this prediction.
-3. Healthy food recommendations.
-4. Lifestyle improvements.
-5. Exercise recommendations.
-6. Habits to avoid.
-7. A positive concluding recommendation.
+Generate a personalised cardiovascular report.
 
-Do not mention AI.
-Do not mention that this is not medical advice.
+IMPORTANT:
+
+Do NOT write generic advice.
+
+Every section MUST reference the patient's actual values.
+
+For example:
+
+"Your BMI of 24.3 indicates..."
+"Your blood pressure of 130/90 suggests..."
+"Because you are physically active..."
+
+Mention the patient's values naturally throughout the report.
+
+Return ONLY valid HTML.
+
+Use EXACTLY these sections:
+
+<h3> Overall Assessment</h3>
+<p>...</p>
+
+<h3> Why this Prediction?</h3>
+<p>...</p>
+
+<h3> Foods to Include</h3>
+<ul>
+<li>...</li>
+</ul>
+
+<h3> Foods to Reduce</h3>
+<ul>
+<li>...</li>
+</ul>
+
+<h3> Exercise Recommendations</h3>
+<ul>
+<li>...</li>
+</ul>
+
+<h3> Lifestyle Recommendations</h3>
+<ul>
+<li>...</li>
+</ul>
+
+<h3> Future Risk</h3>
+<p>Explain what could happen if current habits continue or worsen.</p>
+
+<h3> Final Recommendation</h3>
+<p>...</p>
+
+Rules:
+
+Use professional but easy English.
+
+Mention the patient's measurements naturally.
+
+Keep the report around 400-500 words.
+
 Do not use markdown.
+
+Do not use triple backticks.
+
+Return ONLY HTML.
 """
 
         # ---------------- GEMINI RESPONSE ----------------
@@ -151,6 +234,8 @@ Do not use markdown.
                 "weight": weight,
 
                 "bmi": bmi,
+
+                "blood_pressure": f"{ap_hi}/{ap_lo}",
 
                 "ap_hi": ap_hi,
 
@@ -178,6 +263,8 @@ Do not use markdown.
 
             "prediction": result,
 
+            "risk_percentage": risk_percentage,
+
             "ai_report": ai_report
 
         }
@@ -186,7 +273,10 @@ Do not use markdown.
         return render_template(
             "index.html",
             prediction_text=result,
-            ai_report=ai_report
+            ai_report=ai_report,
+            bmi=round(bmi, 2),
+            risk_percentage=risk_percentage,
+            patient=latest_report["patient_data"]
         )
 
     except Exception as e:

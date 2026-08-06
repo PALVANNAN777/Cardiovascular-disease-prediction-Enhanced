@@ -2,8 +2,10 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.colors import darkblue
-
-import os
+from datetime import datetime
+from reportlab.platypus import Table, TableStyle
+from reportlab.lib import colors
+from reportlab.platypus import HRFlowable
 
 
 def generate_pdf(filename, patient_data, prediction, ai_report):
@@ -29,7 +31,14 @@ def generate_pdf(filename, patient_data, prediction, ai_report):
     story.append(
         Paragraph("Cardiovascular Disease Prediction Report", title_style)
     )
+    story.append(Spacer(1, 10))
 
+    story.append(
+    Paragraph(
+        f"<b>Generated:</b> {datetime.now().strftime('%d %B %Y, %I:%M %p')}",
+        normal_style
+    )
+    )
     story.append(Spacer(1, 20))
 
     # ----------------------------------------------------
@@ -37,14 +46,28 @@ def generate_pdf(filename, patient_data, prediction, ai_report):
     # ----------------------------------------------------
 
     story.append(
-        Paragraph("<b>Prediction Result</b>", heading_style)
+        Paragraph(
+                "<font color='#0d6efd'><b>Prediction Result</b></font>",
+            heading_style
+        )
     )
 
+    prediction_color = "green"
+
+    if "High" in prediction:
+        prediction_color = "red"
+
     story.append(
-        Paragraph(prediction, normal_style)
+        Paragraph(
+            f"<font color='{prediction_color}' size='15'><b>{prediction}</b></font>",
+            normal_style
+        )
     )
 
     story.append(Spacer(1, 15))
+
+    story.append(HRFlowable())
+    story.append(Spacer(1,12))
 
     # ----------------------------------------------------
     # PATIENT DETAILS
@@ -54,67 +77,51 @@ def generate_pdf(filename, patient_data, prediction, ai_report):
         Paragraph("<b>Patient Details</b>", heading_style)
     )
 
-    story.append(
-        Paragraph(f"<b>Age:</b> {patient_data['age']} Years", normal_style)
-    )
+    patient_table = [
 
-    story.append(
-        Paragraph(f"<b>Gender:</b> {patient_data['gender']}", normal_style)
-    )
+            ["Age", f"{patient_data['age']} Years"],
 
-    story.append(
-        Paragraph(f"<b>Height:</b> {patient_data['height']} cm", normal_style)
-    )
+            ["Gender", patient_data["gender"]],
 
-    story.append(
-        Paragraph(f"<b>Weight:</b> {patient_data['weight']} kg", normal_style)
-    )
+            ["Height", f"{patient_data['height']} cm"],
 
-    story.append(
-        Paragraph(f"<b>BMI:</b> {patient_data['bmi']:.2f}", normal_style)
-    )
+            ["Weight", f"{patient_data['weight']} kg"],
 
-    story.append(
-        Paragraph(
-            f"<b>Blood Pressure:</b> {patient_data['ap_hi']} / {patient_data['ap_lo']} mmHg",
-            normal_style
-        )
-    )
+            ["BMI", f"{patient_data['bmi']:.2f}"],
 
-    story.append(
-        Paragraph(
-            f"<b>Cholesterol Level:</b> {patient_data['cholesterol']}",
-            normal_style
-        )
-    )
+            ["Blood Pressure",
+            f"{patient_data['ap_hi']}/{patient_data['ap_lo']} mmHg"],
 
-    story.append(
-        Paragraph(
-            f"<b>Glucose Level:</b> {patient_data['gluc']}",
-            normal_style
-        )
-    )
+            ["Cholesterol", patient_data["cholesterol"]],
 
-    story.append(
-        Paragraph(
-            f"<b>Smoking:</b> {patient_data['smoke']}",
-            normal_style
-        )
-    )
+            ["Glucose", patient_data["gluc"]],
 
-    story.append(
-        Paragraph(
-            f"<b>Alcohol:</b> {patient_data['alco']}",
-            normal_style
-        )
-    )
+            ["Smoking", patient_data["smoke"]],
 
-    story.append(
-        Paragraph(
-            f"<b>Physically Active:</b> {patient_data['active']}",
-            normal_style
-        )
-    )
+            ["Alcohol", patient_data["alco"]],
+
+            ["Physically Active", patient_data["active"]]
+
+        ]
+
+    table = Table(patient_table, colWidths=[180, 220])
+
+    table.setStyle(TableStyle([
+
+        ('GRID', (0,0), (-1,-1), 0.5, colors.grey),
+
+        ('BACKGROUND',(0,0),(0,-1),colors.HexColor("#D6EAF8")),
+
+        ('FONTNAME', (0,0), (-1,-1), 'Helvetica'),
+
+        ('BOTTOMPADDING', (0,0), (-1,-1), 8),
+
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+
+    ]))
+    
+
+    story.append(table)
 
     story.append(Spacer(1, 20))
 
@@ -122,29 +129,42 @@ def generate_pdf(filename, patient_data, prediction, ai_report):
     # AI REPORT
     # ----------------------------------------------------
 
+    story.append(HRFlowable())
+    story.append(Spacer(1,12))
+
     story.append(
         Paragraph("<b>AI Health Report</b>", heading_style)
     )
 
-    paragraphs = ai_report.split("\n")
+    paragraphs = ai_report.replace("\r", "").split("\n")
 
     for line in paragraphs:
 
-        if line.strip():
+        line = line.strip()
 
-            story.append(
-                Paragraph(line.strip(), normal_style)
-            )
+        if not line:
+            continue
 
-    story.append(Spacer(1, 25))
+        story.append(
+            Paragraph(line, normal_style)
+        )
+
+        story.append(Spacer(1,5))
 
     # ----------------------------------------------------
     # FOOTER
     # ----------------------------------------------------
 
+    story.append(HRFlowable())
+
+    story.append(Spacer(1,12))
+
     story.append(
         Paragraph(
-            "<i>Generated using the Cardiovascular Disease Prediction System.</i>",
+            "<font color='grey'><i>"
+            "Generated using the Cardiovascular Disease Prediction System<br/>"
+            "Version 1.0"
+            "</i></font>",
             normal_style
         )
     )

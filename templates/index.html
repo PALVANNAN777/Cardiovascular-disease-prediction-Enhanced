@@ -3,78 +3,197 @@
 
 <head>
 
-    <title>Cardiovascular Disease Prediction</title>
+    <title>Cardiovascular Disease Risk Prediction System</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
 </head>
 
+
 <body>
+    <div id="loading-screen">
+
+        <div class="loader-box">
+
+            <div class="loader"></div>
+
+            <h2>Analyzing Your Health Data...</h2>
+
+            <p>
+                Predicting cardiovascular risk and generating your AI health report.
+            </p>
+
+            <small>
+                This usually takes a few seconds.
+            </small>
+
+        </div>
+
+    </div>
 
     <h1>🫀 Cardiovascular Disease Prediction</h1>
+    <p class="subtitle">
+    AI-powered cardiovascular risk assessment with personalized health recommendations
+    </p>
 
-    <form action="/predict" method="post">
+    <form
+        action="/predict"
+        method="post"
+        autocomplete="off"
+        onsubmit="showLoading()">
+        <div class="form-grid">
 
-        <input type="number" name="age" placeholder="Age (Years)" required>
-        <br><br>
+        <h2 class="section-title full-width">👤 Personal Information</h2>
+
+        <div class="field">
+
+        <label>Age (Years)</label>
+        <input type="number" name="age" min="1" required>
+
+        </div>
+
+        <div class="field">
+
+        <label>Gender</label>
 
         <select name="gender" required>
             <option value="" disabled selected>Select Gender</option>
             <option value="0">Male</option>
             <option value="1">Female</option>
         </select>
-        <br><br>
 
-        <input type="number" name="height" placeholder="Height (cm)" required>
-        <br><br>
+        </div>
 
-        <input type="number" name="weight" placeholder="Weight (kg)" required>
-        <br><br>
+        <div class="full-width">
+        <hr>
+        </div>
 
-        <input type="number" name="ap_hi" placeholder="Systolic Blood Pressure (mmHg)" required>
-        <br><br>
+        <h2 class="section-title full-width">📏 Body Measurements</h2>
 
-        <input type="number" name="ap_lo" placeholder="Diastolic Blood Pressure (mmHg)" required>
-        <br><br>
+        <div class="field">
+
+        <label>Height (cm)</label>
+        <input type="number" id="height" name="height" step="0.1" required>
+
+        </div>
+
+        <div class="field">
+
+        <label>Weight (kg)</label>
+        <input type="number" id="weight" name="weight" step="0.1" required>
+
+        </div>
+
+        <div class="full-width">
+
+        <label>Calculated BMI</label>
+
+        <input
+            type="text"
+            id="bmiDisplay"
+            value="Will be calculated automatically"
+            readonly>
+
+</div>
+
+        <div class="full-width">
+    <hr>
+</div>
+
+        <h2 class="section-title full-width">❤️ Clinical Information</h2>
+
+        <div class="full-width">
+
+        <label>Blood Pressure</label>
+
+        <input
+            type="text"
+            name="blood_pressure"
+            placeholder="Example: 120/80"
+            pattern="[0-9]{2,3}/[0-9]{2,3}"
+            title="Enter blood pressure like 120/80"
+            required>
+        </div>
+
+        <div class="field">
+
+        <label>Cholesterol Level</label>
 
         <select name="cholesterol" required>
-            <option value="" disabled selected>Select Cholesterol Level</option>
-            <option value="1">1 - Normal</option>
-            <option value="2">2 - Above Normal</option>
-            <option value="3">3 - Well Above Normal</option>
+            <option value="" disabled selected>Select</option>
+            <option value="1">Normal</option>
+            <option value="2">Above Normal</option>
+            <option value="3">Well Above Normal</option>
         </select>
-        <br><br>
+
+        </div>
+
+        <div class="field">
+
+        <label>Glucose Level</label>
 
         <select name="gluc" required>
-            <option value="" disabled selected>Select Glucose Level</option>
-            <option value="1">1 - Normal</option>
-            <option value="2">2 - Above Normal</option>
-            <option value="3">3 - Well Above Normal</option>
+            <option value="" disabled selected>Select</option>
+            <option value="1">Normal</option>
+            <option value="2">Above Normal</option>
+            <option value="3">Well Above Normal</option>
         </select>
-        <br><br>
+
+        </div>
+
+        <div class="full-width">
+    <hr>
+</div>
+
+        <h2 class="section-title full-width">🏃 Lifestyle Information</h2>
+
+        <div class="field">
+
+        <label>Smoking</label>
 
         <select name="smoke" required>
-            <option value="" disabled selected>Do you smoke?</option>
+            <option value="" disabled selected>Select</option>
             <option value="0">No</option>
             <option value="1">Yes</option>
         </select>
-        <br><br>
+
+        </div>
+
+        
+        <div class="field">
+
+        <label>Alcohol Consumption</label>
 
         <select name="alco" required>
-            <option value="" disabled selected>Do you consume alcohol?</option>
+            <option value="" disabled selected>Select</option>
             <option value="0">No</option>
             <option value="1">Yes</option>
         </select>
-        <br><br>
+
+        </div>
+
+        <div class="full-width">
+
+        <label>Physically Active</label>
 
         <select name="active" required>
-            <option value="" disabled selected>Are you physically active?</option>
+            <option value="" disabled selected>Select</option>
             <option value="0">No</option>
             <option value="1">Yes</option>
         </select>
-        <br><br>
 
-        <button type="submit">Predict</button>
+        </div>
+
+        <div class="full-width">
+
+        <button type="submit">
+            Predict Cardiovascular Risk
+        </button>
+
+        </div>
+
+        </div>
+
 
     </form>
 
@@ -82,27 +201,109 @@
 
     <div class="result-card">
 
-        <h2>Prediction Result</h2>
+        <h2>🩺 Prediction Result</h2>
 
-        <h3>{{ prediction_text }}</h3>
+        <h3 class="
+        {% if prediction_text == 'High Cardiovascular Risk' %}
+            high-risk
+        {% else %}
+            low-risk
+        {% endif %}
+        ">
+            {{ prediction_text }}
+        </h3>
 
-        <h2>AI Health Report</h2>
+        <div class="risk-container">
+
+        <div class="risk-header">
+            <span>Estimated Cardiovascular Risk</span>
+            <span>{{ risk_percentage }}%</span>
+        </div>
+
+        <div class="risk-bar">
+
+            <div
+                class="risk-fill
+                {% if risk_percentage < 35 %}
+                    low
+                {% elif risk_percentage < 70 %}
+                    medium
+                {% else %}
+                    high
+                {% endif %}"
+                style="width: {{ risk_percentage }}%;">
+            </div>
+
+        </div>
+
+    </div>
+
+        <div class="summary-grid">
+
+            <div class="summary-box">
+                <span>BMI</span>
+                <h3>{{ bmi }}</h3>
+            </div>
+
+            <div class="summary-box">
+                <span>Blood Pressure</span>
+                <h3>{{ patient.blood_pressure }}</h3>
+            </div>
+
+        </div>
+
+        <hr>
+
+        <h2>📋 AI Health Report</h2>
 
         <div class="report">
-            {{ ai_report }}
+
+            {{ ai_report|safe }}
+
         </div>
 
         <br>
-
-        <a href="/download">
-            <button type="button" class="download-btn">
-                📄 Download PDF Report
-            </button>
+        <a href="/download" class="download-btn">
+            📄 Download PDF Report
         </a>
 
     </div>
 
-    {% endif %}
+        {% endif %}
+
+    <script>
+
+        const height = document.getElementById("height");
+        const weight = document.getElementById("weight");
+        const bmi = document.getElementById("bmiDisplay");
+
+        function calculateBMI() {
+
+            const h = parseFloat(height.value);
+            const w = parseFloat(weight.value);
+
+            if (h > 0 && w > 0) {
+
+                const value = w / ((h / 100) * (h / 100));
+                bmi.value = value.toFixed(2);
+
+            } else {
+
+                bmi.value = "Will be calculated automatically";
+
+            }
+        }
+
+        height.addEventListener("input", calculateBMI);
+        weight.addEventListener("input", calculateBMI);
+
+        function showLoading() {
+
+            document.getElementById("loading-screen").style.display = "flex";
+
+        }
+
+        </script>
 
 </body>
 

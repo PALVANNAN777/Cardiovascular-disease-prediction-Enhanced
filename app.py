@@ -1,5 +1,4 @@
 from flask import Flask, render_template, request, send_file
-import json
 import joblib
 import numpy as np
 import os
@@ -8,30 +7,57 @@ from dotenv import load_dotenv
 from google import genai
 from pdf_generator import generate_pdf
 
+
 app = Flask(__name__)
 
-# ---------------- STORE LATEST REPORT ----------------
+
+# ==========================================================
+# STORE LATEST REPORT
+# ==========================================================
+
 latest_report = {}
 
-# ---------------- LOAD ENVIRONMENT VARIABLES ----------------
+
+# ==========================================================
+# LOAD ENVIRONMENT VARIABLES
+# ==========================================================
+
 load_dotenv()
 
 client = genai.Client(
     api_key=os.getenv("GEMINI_API_KEY")
 )
 
-# ---------------- LOAD MODEL ----------------
-model = joblib.load("model/cardio_model.pkl")
-scaler = joblib.load("model/scaler.pkl")
+
+# ==========================================================
+# LOAD MODEL
+# ==========================================================
+
+model = joblib.load(
+    "model/cardio_model.pkl"
+)
+
+scaler = joblib.load(
+    "model/scaler.pkl"
+)
 
 
-# ---------------- HOME PAGE ----------------
+# ==========================================================
+# HOME PAGE
+# ==========================================================
+
 @app.route("/")
 def home():
-    return render_template("index.html")
+
+    return render_template(
+        "index.html"
+    )
 
 
-# ---------------- PREDICTION ----------------
+# ==========================================================
+# PREDICTION
+# ==========================================================
+
 @app.route("/predict", methods=["POST"])
 def predict():
 
@@ -39,30 +65,89 @@ def predict():
 
     try:
 
-        # ---------------- INPUTS ----------------
-        age = int(request.form["age"])
-        gender = int(request.form["gender"])
-        height = float(request.form["height"])
-        weight = float(request.form["weight"])
+        # ==================================================
+        # INPUTS
+        # ==================================================
 
-        bmi = weight / ((height / 100) ** 2)
+        age = int(
+            request.form["age"]
+        )
 
-        # ---------------- BLOOD PRESSURE ----------------
-        bp = request.form["blood_pressure"]
+        gender = int(
+            request.form["gender"]
+        )
+
+        height = float(
+            request.form["height"]
+        )
+
+        weight = float(
+            request.form["weight"]
+        )
+
+
+        # ==================================================
+        # BMI
+        # ==================================================
+
+        bmi = weight / (
+            (height / 100) ** 2
+        )
+
+
+        # ==================================================
+        # BLOOD PRESSURE
+        # ==================================================
+
+        bp = request.form[
+            "blood_pressure"
+        ]
+
 
         try:
-            ap_hi, ap_lo = map(int, bp.strip().split("/"))
+
+            ap_hi, ap_lo = map(
+                int,
+                bp.strip().split("/")
+            )
+
         except ValueError:
-            return "Invalid Blood Pressure format. Please enter it as 120/80."
 
-        cholesterol = int(request.form["cholesterol"])
-        gluc = int(request.form["gluc"])
+            return (
+                "Invalid Blood Pressure format. "
+                "Please enter it as 120/80."
+            )
 
-        smoke = int(request.form["smoke"])
-        alco = int(request.form["alco"])
-        active = int(request.form["active"])
 
-        # ---------------- FEATURES ----------------
+        # ==================================================
+        # OTHER INPUTS
+        # ==================================================
+
+        cholesterol = int(
+            request.form["cholesterol"]
+        )
+
+        gluc = int(
+            request.form["gluc"]
+        )
+
+        smoke = int(
+            request.form["smoke"]
+        )
+
+        alco = int(
+            request.form["alco"]
+        )
+
+        active = int(
+            request.form["active"]
+        )
+
+
+        # ==================================================
+        # FEATURES
+        # ==================================================
+
         features = np.array([[
             age,
             gender,
@@ -78,26 +163,94 @@ def predict():
             active
         ]])
 
-        # ---------------- SCALE FEATURES ----------------
-        features = scaler.transform(features)
 
-        # ---------------- MODEL PREDICTION ----------------
+        # ==================================================
+        # SCALE FEATURES
+        # ==================================================
 
-        prediction = model.predict(features)[0]
+        features = scaler.transform(
+            features
+        )
 
-        # Probability of High Cardiovascular Risk
+
+        # ==================================================
+        # MODEL PREDICTION
+        # ==================================================
+
+        prediction = model.predict(
+            features
+        )[0]
+
+
+        # ==================================================
+        # RISK PROBABILITY
+        # ==================================================
+
         risk_percentage = round(
-            model.predict_proba(features)[0][1] * 100,
+            model.predict_proba(
+                features
+            )[0][1] * 100,
             1
         )
 
-        if prediction == 1:
-            result = "High Cardiovascular Risk"
+
+        # ==================================================
+        # THREE-LEVEL RISK CLASSIFICATION
+        # ==================================================
+
+        if risk_percentage < 35:
+
+            result = (
+                "Low Cardiovascular Risk"
+            )
+
+            risk_level = "low"
+
+
+        elif risk_percentage < 70:
+
+            result = (
+                "Medium Cardiovascular Risk"
+            )
+
+            risk_level = "medium"
+
+
         else:
-            result = "Low Cardiovascular Risk"
+
+            result = (
+                "High Cardiovascular Risk"
+            )
+
+            risk_level = "high"
 
 
-        # ---------------- GEMINI PROMPT ----------------
+        # ==================================================
+        # GEMINI PROMPT
+        # ==================================================
+
+        cholesterol_name = {
+
+            1: "Normal",
+
+            2: "Above Normal",
+
+            3: "Well Above Normal"
+
+        }[cholesterol]
+
+
+        gluc_name = {
+
+            1: "Normal",
+
+            2: "Above Normal",
+
+            3: "Well Above Normal"
+
+        }[gluc]
+
+
         prompt = f"""
 You are a senior cardiologist preparing a professional cardiovascular health report.
 
@@ -115,18 +268,10 @@ Systolic = {ap_hi} mmHg
 Diastolic = {ap_lo} mmHg
 
 Cholesterol Level:
-{{
-1:"Normal",
-2:"Above Normal",
-3:"Well Above Normal"
-}}[{cholesterol}]
+{cholesterol_name}
 
 Glucose Level:
-{{
-1:"Normal",
-2:"Above Normal",
-3:"Well Above Normal"
-}}[{gluc}]
+{gluc_name}
 
 Smoking:
 {"Yes" if smoke else "No"}
@@ -137,15 +282,13 @@ Alcohol Consumption:
 Physically Active:
 {"Yes" if active else "No"}
 
-Predicted Risk:
+Predicted Risk Level:
 {result}
 
-Estimated Risk Percentage:
+Estimated Risk Probability:
 {risk_percentage}%
 
-----------------------------------------------------
-
-Generate a personalised cardiovascular report.
+Generate a personalised cardiovascular health report.
 
 IMPORTANT:
 
@@ -153,48 +296,52 @@ Do NOT write generic advice.
 
 Every section MUST reference the patient's actual values.
 
+Mention the patient's age, BMI, blood pressure, cholesterol,
+glucose, smoking, alcohol consumption and physical activity
+where relevant.
+
 For example:
 
-"Your BMI of 24.3 indicates..."
-"Your blood pressure of 130/90 suggests..."
-"Because you are physically active..."
-
-Mention the patient's values naturally throughout the report.
+"At {age} years of age..."
+"Your BMI of {bmi:.2f}..."
+"Your blood pressure of {ap_hi}/{ap_lo} mmHg..."
+"Your cholesterol level is {cholesterol_name}..."
+"Your glucose level is {gluc_name}..."
 
 Return ONLY valid HTML.
 
 Use EXACTLY these sections:
 
-<h3> Overall Assessment</h3>
+<h3>Overall Assessment</h3>
 <p>...</p>
 
-<h3> Why this Prediction?</h3>
+<h3>Why this Prediction?</h3>
 <p>...</p>
 
-<h3> Foods to Include</h3>
+<h3>Foods to Include</h3>
 <ul>
 <li>...</li>
 </ul>
 
-<h3> Foods to Reduce</h3>
+<h3>Foods to Reduce</h3>
 <ul>
 <li>...</li>
 </ul>
 
-<h3> Exercise Recommendations</h3>
+<h3>Exercise Recommendations</h3>
 <ul>
 <li>...</li>
 </ul>
 
-<h3> Lifestyle Recommendations</h3>
+<h3>Lifestyle Recommendations</h3>
 <ul>
 <li>...</li>
 </ul>
 
-<h3> Future Risk</h3>
-<p>Explain what could happen if current habits continue or worsen.</p>
+<h3>Future Risk</h3>
+<p>...</p>
 
-<h3> Final Recommendation</h3>
+<h3>Final Recommendation</h3>
 <p>...</p>
 
 Rules:
@@ -212,22 +359,34 @@ Do not use triple backticks.
 Return ONLY HTML.
 """
 
-        # ---------------- GEMINI RESPONSE ----------------
+
+        # ==================================================
+        # GEMINI RESPONSE
+        # ==================================================
+
         response = client.models.generate_content(
             model="gemini-3.6-flash",
             contents=prompt
         )
 
-        ai_report = response.text
 
-        # ---------------- SAVE REPORT ----------------
+        ai_report = response.text.strip()
+
+
+        # ==================================================
+        # SAVE REPORT
+        # ==================================================
+
         latest_report = {
 
             "patient_data": {
 
                 "age": age,
 
-                "gender": "Male" if gender == 0 else "Female",
+                "gender":
+                    "Male"
+                    if gender == 0
+                    else "Female",
 
                 "height": height,
 
@@ -235,80 +394,141 @@ Return ONLY HTML.
 
                 "bmi": bmi,
 
-                "blood_pressure": f"{ap_hi}/{ap_lo}",
+                "blood_pressure":
+                    f"{ap_hi}/{ap_lo}",
 
                 "ap_hi": ap_hi,
 
                 "ap_lo": ap_lo,
 
-                "cholesterol": {
-                    1: "Normal",
-                    2: "Above Normal",
-                    3: "Well Above Normal"
-                }[cholesterol],
+                "cholesterol":
+                    cholesterol_name,
 
-                "gluc": {
-                    1: "Normal",
-                    2: "Above Normal",
-                    3: "Well Above Normal"
-                }[gluc],
+                "gluc":
+                    gluc_name,
 
-                "smoke": "Yes" if smoke else "No",
+                "smoke":
+                    "Yes" if smoke else "No",
 
-                "alco": "Yes" if alco else "No",
+                "alco":
+                    "Yes" if alco else "No",
 
-                "active": "Yes" if active else "No"
+                "active":
+                    "Yes" if active else "No"
 
             },
 
-            "prediction": result,
+            "prediction":
+                result,
 
-            "risk_percentage": risk_percentage,
+            "risk_percentage":
+                risk_percentage,
 
-            "ai_report": ai_report
+            "risk_level":
+                risk_level,
+
+            "ai_report":
+                ai_report
 
         }
 
-        # ---------------- RETURN PAGE ----------------
+
+        # ==================================================
+        # RETURN PAGE
+        # ==================================================
+
         return render_template(
+
             "index.html",
+
             prediction_text=result,
+
             ai_report=ai_report,
-            bmi=round(bmi, 2),
-            risk_percentage=risk_percentage,
-            patient=latest_report["patient_data"]
+
+            bmi=round(
+                bmi,
+                2
+            ),
+
+            risk_percentage=
+                risk_percentage,
+
+            risk_level=
+                risk_level,
+
+            patient=
+                latest_report[
+                    "patient_data"
+                ]
+
         )
 
+
     except Exception as e:
+
         return f"Error: {str(e)}"
 
 
-# ---------------- DOWNLOAD PDF ----------------
+# ==========================================================
+# DOWNLOAD PDF
+# ==========================================================
+
 @app.route("/download")
 def download():
 
     if not latest_report:
-        return "No report generated yet."
+
+        return (
+            "No report generated yet."
+        )
+
 
     filename = os.path.join(
+
         app.root_path,
+
         "Cardiovascular_Report.pdf"
+
     )
+
 
     generate_pdf(
+
         filename,
-        latest_report["patient_data"],
-        latest_report["prediction"],
-        latest_report["ai_report"]
+
+        latest_report[
+            "patient_data"
+        ],
+
+        latest_report[
+            "prediction"
+        ],
+
+        latest_report[
+            "ai_report"
+        ]
+
     )
+
 
     return send_file(
+
         filename,
+
         as_attachment=True,
-        download_name="Cardiovascular_Report.pdf"
+
+        download_name=
+            "Cardiovascular_Report.pdf"
+
     )
 
 
-# ---------------- RUN APP ----------------
+# ==========================================================
+# RUN APP
+# ==========================================================
+
 if __name__ == "__main__":
-    app.run(debug=True)
+
+    app.run(
+        debug=True
+    )
